@@ -1,0 +1,12 @@
+FROM python:3.12-slim
+
+WORKDIR /celery_app
+
+COPY celery_tasks/ ./celery_tasks/
+COPY core/ ./core/
+COPY requirements.txt .
+COPY .env .
+RUN pip install --no-cache-dir -r requirements.txt
+
+CMD ["celery", "-A", "celery_tasks.app", "worker", "--loglevel=info"]
+# CMD ["/bin/bash"]

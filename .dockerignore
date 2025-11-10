@@ -1,0 +1,5 @@
+.venv
+docker-compose.yml
+.idea
+__pycache__
+infra/

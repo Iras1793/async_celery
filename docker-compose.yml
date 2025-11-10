@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  fastapi:
+    build:
+      context: .
+      dockerfile: infra/DF_fastapi
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./celery_tasks:/app/celery_tasks
+      - ./core:/app/core
+      - ./tareas.db:/app/tareas.db
+      - ./celery_results.db:/app/celery_results.db
+      - ./main.py:/app/main.py
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./tareas.db
+      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+      - CELERY_RESULT_BACKEND=db+sqlite:///./celery_results.db
+    depends_on:
+      - rabbitmq
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/DF_celery
+    volumes:
+      - ./celery_tasks:/worker/celery_tasks
+      - ./core:/worker/core
+      - ./tareas.db:/worker/tareas.db
+      - ./celery_results.db:/worker/celery_results.db
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./tareas.db
+      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+      - CELERY_RESULT_BACKEND=db+sqlite:///./celery_results.db
+    depends_on:
+      - rabbitmq
+
+  flower:
+    build:
+      context: .
+      dockerfile: infra/DF_flower
+    ports:
+      - "5555:5555"
+    environment:
+      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+    depends_on:
+      - rabbitmq
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+volumes:
+  tareas_db:
+  celery_results_db:
